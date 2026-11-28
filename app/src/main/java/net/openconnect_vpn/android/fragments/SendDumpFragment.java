@@ -28,8 +28,6 @@ package net.openconnect_vpn.android.fragments;
 import java.io.File;
 import java.util.ArrayList;
 
-import net.openconnect_vpn.android.BuildConfig;
-
 import android.app.Fragment;
 import android.content.Context;
 import android.content.Intent;
@@ -91,7 +89,7 @@ public class SendDumpFragment extends Fragment  {
 			OpenVPN.logError("No Minidump found!");
 		}
 
-		String authority = "content://" + BuildConfig.APPLICATION_ID + ".FileProvider/";
+		String authority = "content://" + getActivity().getPackageName() + ".FileProvider/";
 		uris.add(Uri.parse(authority + ldump.getName()));
 		uris.add(Uri.parse(authority + ldump.getName() + ".log"));
 
