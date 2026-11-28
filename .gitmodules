@@ -1,7 +1,7 @@
 [submodule "external/openconnect"]
 	path = external/openconnect
 	url = https://github.com/theSoberSobber/openconnect
-	branch = android-build
+	branch = cstp-tlv
 [submodule "external/stoken"]
 	path = external/stoken
 	url = https://github.com/cernekee/stoken
