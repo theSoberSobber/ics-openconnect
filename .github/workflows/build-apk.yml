@@ -1,0 +1,66 @@
+name: build-apk
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout (with native submodules)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          submodules: recursive
+
+      - name: Select JDK 17
+        run: |
+          for d in /usr/lib/jvm/temurin-17-jdk-amd64 /usr/lib/jvm/java-17-openjdk-amd64; do
+            if [ -x "$d/bin/javac" ]; then echo "JAVA_HOME=$d" >> "$GITHUB_ENV"; exit 0; fi
+          done
+          echo "JAVA_HOME=$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")" >> "$GITHUB_ENV"
+
+      - name: Install NDK and SDK packages
+        run: |
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$SDKMANAGER"
+          yes | sudo "$SDKMANAGER" --licenses > /dev/null || true
+          sudo "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
+          echo "NDK_ROOT=$SDK/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
+      - name: Install native build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq autoconf automake libtool pkg-config gettext gperf ant
+          pkg-config --version
+
+      - name: Build native libraries (arm64-v8a)
+        run: |
+          make -C external install-arch-arm64 \
+            install-jar-openconnect-wrapper.jar install-jar-stoken-wrapper.jar \
+            NDK="$NDK_ROOT"
+          ls -l app/src/main/jniLibs/arm64-v8a app/libs
+
+      - name: Assemble debug APK
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Collect APK
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk "dist/OpenConnect-$(git rev-parse --short HEAD)-debug.apk"
+          ls -lh dist
+
+      - name: Upload APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: openconnect-debug-apk
+          path: dist/*.apk
+          if-no-files-found: error
