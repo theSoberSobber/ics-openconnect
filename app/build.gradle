@@ -29,6 +29,12 @@ android {
         }
     }
     buildTypes {
+        debug {
+            // Coexist with a F-Droid/Play signed install: a debug APK uses a
+            // different signing key, so it needs its own package id.
+            applicationIdSuffix ".debug"
+            versionNameSuffix "-debug"
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
