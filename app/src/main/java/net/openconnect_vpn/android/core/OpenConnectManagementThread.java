@@ -41,6 +41,7 @@ import java.util.regex.Pattern;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.net.ConnectivityManager;
 import android.net.VpnService;
 import android.os.Build;
 import android.os.ParcelFileDescriptor;
@@ -48,6 +49,9 @@ import android.preference.PreferenceManager;
 import android.util.Base64;
 
 import org.infradead.libopenconnect.LibOpenConnect;
+
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
 
 import net.openconnect_vpn.android.AuthFormHandler;
 import net.openconnect_vpn.android.R;
@@ -261,6 +265,31 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 		public void onProtectSocket(int fd) {
 			if (mOpenVPNService.protect(fd) != true) {
 				log("Error protecting fd " + fd);
+			}
+		}
+
+		/*
+		 * Called from the native tun loop for DNS queries, to find out which
+		 * application sent the query. getConnectionOwnerUid() is the only
+		 * sanctioned way for a VPN app to do this on Android 10+; /proc/net
+		 * is not readable by apps.
+		 */
+		public int onLookupUid(int proto, int sport, byte[] src, int dport, byte[] dst) {
+			if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+				return -1;
+			}
+			try {
+				ConnectivityManager cm = (ConnectivityManager)
+						mContext.getSystemService(Context.CONNECTIVITY_SERVICE);
+				if (cm == null) {
+					return -1;
+				}
+				int uid = cm.getConnectionOwnerUid(proto,
+						new InetSocketAddress(InetAddress.getByAddress(src), sport),
+						new InetSocketAddress(InetAddress.getByAddress(dst), dport));
+				return uid == android.os.Process.INVALID_UID ? -1 : uid;
+			} catch (Exception e) {
+				return -1;
 			}
 		}
 
