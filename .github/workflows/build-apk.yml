@@ -46,6 +46,17 @@ jobs:
           sudo apt-get install -y -qq autoconf automake libtool pkg-config gettext gperf ant
           pkg-config --version
 
+      - name: Test the DNS attribution rewriter
+        run: |
+          mkdir -p "$RUNNER_TEMP/da"
+          cp external/openconnect/dns-attrib.c \
+             external/openconnect/tests/dns-attrib-test.c \
+             external/openconnect/tests/stub/config.h \
+             external/openconnect/tests/stub/openconnect-internal.h "$RUNNER_TEMP/da/"
+          cd "$RUNNER_TEMP/da"
+          cc -I. -Wall -Wextra -Wno-unused-parameter -o t dns-attrib-test.c
+          ./t
+
       - name: Build native libraries (arm64-v8a)
         run: |
           make -C external install-arch-arm64 \
