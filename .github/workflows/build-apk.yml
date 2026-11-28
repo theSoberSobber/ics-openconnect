@@ -14,6 +14,10 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    env:
+      # AGP writes the debug keystore here; the default ~/.config/.android
+      # is not writable on hosted runners.
+      ANDROID_USER_HOME: ${{ github.workspace }}/.android-home
     steps:
       - name: Checkout (with native submodules)
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -50,7 +54,9 @@ jobs:
           ls -l app/src/main/jniLibs/arm64-v8a app/libs
 
       - name: Assemble debug APK
-        run: ./gradlew assembleDebug --no-daemon --stacktrace
+        run: |
+          mkdir -p "$ANDROID_USER_HOME"
+          ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Collect APK
         run: |
